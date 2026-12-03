@@ -46,9 +46,7 @@ struct pos {
 
 int main() {
     std::vector<std::string> map{std::istream_iterator<std::string>(std::cin), {}};
-    auto print{[&map]{ for (auto l: map) std::cout << l << "\n"; std::cout << "\n"; }};
-    (void)print;
-    //print();
+    std::vector<std::vector<std::vector<pos>>> paths(map.size(), std::vector<std::vector<pos>>(map[0].size()));
     std::size_t y{};
     std::size_t x{};
     while (y != map.size()) {
@@ -57,29 +55,23 @@ int main() {
             break;
         ++y;
     }
-    std::cout << "(" << x << ", " << y << ")\n";
     std::priority_queue<pos> q;
     q.emplace(x, y, dir::east, 0u);
+    pos e(0, 0);
+    std::size_t min_cost{10000000};
+
     while (!q.empty()) {
         auto[x, y, d, cost] = q.top();
         q.pop();
-        //std::cout << "(" << x << ", " << y << ") " << d << " => " << cost << "\n";
+        paths[y][x].emplace_back(x - off(d).x, y - off(d).y, d);
         if (map[y][x] == 'E') {
-            std::cout << cost << "\n";
-            std::cout << q.size() << "\n";
-            while (!q.empty()) {
-                auto[ex, ey, ed, ecost] = q.top();
-                q.pop();
-                if (cost < ecost) {
-                    break;
-                }
-                if (ex == x && ey == y)
-                    std::cout << "ecost=" << ecost << "\n";
+            if (cost <= min_cost) {
+                min_cost = cost;
+                e = pos(x, y, d);
             }
-            break;
+            continue;
         }
         map[y][x] = (map[y][x] == '.'? 0: map[y][x]) | (1 << int(d));
-        //print();
         for (auto nd: {dir::east, dir::west, dir::north, dir::south}) {
             auto o = off(nd);
             std::size_t nx = x + o.x;
@@ -89,4 +81,19 @@ int main() {
             }
         }
     }
+    std::cout << "e=(" << e.x << ", " << e.y << ")\n";
+    std::size_t count{};
+    q.push(e);
+    while (not q.empty()) {
+        auto[x, y, d, c] = q.top();
+        q.pop();
+        if (map[y][x] != '$') {
+            ++count;
+            map[y][x] = '$';
+            for (auto[nx, ny, nd, nc]: paths[y][x]) {
+                q.emplace(nx, ny, nd);
+            }
+        }
+    }
+    std::cout << count << "\n";
 }
